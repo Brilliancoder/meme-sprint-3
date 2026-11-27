@@ -1,120 +1,188 @@
 from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFont
 
-S = 2
-W = 1024
-INK = "#101929"
-GOLD = "#FFCA70"
-CREAM = "#F5F1E9"
-MINT = "#9DF0CE"
-FONT = "/usr/share/fonts/truetype/noto/NotoSans-Black.ttf"
-BOLD = "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf"
-im = Image.new("RGB", (W * S, W * S), "#0A1221")
-d = ImageDraw.Draw(im)
 
-def scaled(box):
-    return tuple(round(n * S) for n in box)
+SIZE = 1024
+SCALE = 3
+ROOT = Path(__file__).resolve().parent
+NAVY = "#101B2C"
+CREAM = "#FFF4DC"
+YELLOW = "#FFCE73"
+MINT = "#A4F6D2"
+TEAL = "#53C5BA"
+FONT_DIR = Path("/usr/share/fonts/truetype")
+HEAVY = FONT_DIR / "noto/NotoSans-Black.ttf"
+BOLD = FONT_DIR / "dejavu/DejaVuSans-Bold.ttf"
+REGULAR = FONT_DIR / "dejavu/DejaVuSans.ttf"
 
-def rect(box, fill, outline=None, radius=0, width=1):
-    box = scaled(box)
-    if radius:
-        d.rounded_rectangle(box, radius=radius * S, fill=fill, outline=outline, width=width * S)
-    else:
-        d.rectangle(box, fill=fill, outline=outline, width=width * S)
+image = Image.new("RGB", (SIZE * SCALE, SIZE * SCALE), NAVY)
+draw = ImageDraw.Draw(image)
 
-def ellipse(box, fill, outline=None, width=1):
-    d.ellipse(scaled(box), fill=fill, outline=outline, width=width * S)
+
+def coords(values):
+    return tuple(round(value * SCALE) for value in values)
+
+
+def box(bounds, fill, radius=0, outline=None, width=1):
+    draw.rounded_rectangle(
+        coords(bounds), radius=radius * SCALE, fill=fill,
+        outline=outline, width=width * SCALE,
+    )
+
+
+def oval(bounds, fill, outline=None, width=1):
+    draw.ellipse(coords(bounds), fill=fill, outline=outline, width=width * SCALE)
+
 
 def line(points, fill, width=1):
-    d.line([scaled(p) for p in points], fill=fill, width=width * S, joint="curve")
+    draw.line([coords(point) for point in points], fill=fill,
+              width=width * SCALE, joint="curve")
 
-def polygon(points, fill, outline=None):
-    pts = [scaled(p) for p in points]
-    d.polygon(pts, fill=fill)
-    if outline:
-        d.line(pts + [pts[0]], fill=outline, width=2 * S, joint="curve")
 
-def text(pos, value, size, fill, font=FONT, anchor="la"):
-    d.text(scaled(pos), value, font=ImageFont.truetype(font, size * S), fill=fill, anchor=anchor)
+def polygon(points, fill):
+    draw.polygon([coords(point) for point in points], fill=fill)
 
-# A roomy late-night office, framed like an illustrated editorial cartoon.
-for band in range(12):
-    shade = 12 + band
-    rect((0, band * 24, W, (band + 1) * 24), f"#{shade:02x}{(21 + band):02x}{(38 + band):02x}")
 
-text((52, 48), "I TOLD MY AGENT", 65, CREAM)
-text((52, 119), "TO BE MORE", 65, CREAM)
-text((52, 190), "PROACTIVE.", 72, GOLD)
+def arc(bounds, start, end, fill, width):
+    draw.arc(coords(bounds), start, end, fill=fill, width=width * SCALE)
 
-# Moonlit office window and a small, original city skyline.
-rect((108, 294, 916, 724), "#15263A", "#34445A", 20, 2)
-rect((124, 310, 900, 708), "#182A40", radius=12)
-ellipse((785, 344, 839, 398), "#FFE1A0")
-for x, y in ((172, 365), (237, 419), (350, 343), (688, 388), (739, 458), (852, 430), (640, 344)):
-    ellipse((x, y, x + 5, y + 5), "#C4D9E5")
-for x, y, width, height in ((145, 550, 72, 157), (226, 495, 94, 212), (327, 570, 77, 137), (416, 524, 84, 183), (705, 532, 62, 175), (777, 480, 86, 227), (872, 559, 28, 148)):
-    rect((x, y, x + width, y + height), "#23334A", radius=4)
-    for wx in range(x + 12, x + width - 8, 22):
-        for wy in range(y + 22, y + height - 10, 34):
-            rect((wx, wy, wx + 5, wy + 9), "#E2B874" if (wx + wy) % 3 else "#435368", radius=2)
 
-# Overworked-but-cheerful assistant: expressive mint eyes, not menace.
-ellipse((208, 445, 280, 515), "#47C6C4")
-ellipse((445, 445, 517, 515), "#47C6C4")
-line(((355, 422), (355, 385), (372, 368)), "#85DBD4", 9)
-ellipse((356, 351, 385, 380), GOLD)
-ellipse((222, 451, 266, 493), "#173349")
-ellipse((455, 451, 499, 493), "#173349")
-rect((234, 460, 257, 484), MINT, radius=11)
-rect((466, 460, 489, 484), MINT, radius=11)
-# A clear raised arm and wave make the agent's cheerful insubordination obvious.
-line(((454, 558), (475, 525), (502, 501), (526, 470)), "#55D1C8", 23)
-ellipse((510, 421, 557, 468), "#70DED0")
-line(((522, 439), (515, 414)), "#70DED0", 12)
-line(((535, 434), (536, 407)), "#70DED0", 12)
-line(((548, 439), (561, 418)), "#70DED0", 11)
-# Body and friendly display casing.
-rect((305, 553, 492, 753), "#74CCC8", radius=46, width=3)
-rect((340, 580, 455, 691), "#173147", radius=22)
-text((397, 617), "AGENT", 22, MINT, BOLD, "mm")
-ellipse((378, 645, 417, 684), GOLD)
-ellipse((389, 655, 407, 673), "#173147")
-# Oversized head, glossy face, and a tiny confident smile.
-rect((247, 389, 499, 563), "#50C8C4", "#A2EEE0", 29, 3)
-rect((268, 410, 478, 539), "#142D43", radius=20)
-rect((301, 449, 344, 489), MINT, radius=15)
-rect((402, 449, 445, 489), MINT, radius=15)
-line(((361, 502), (373, 507), (385, 502)), "#B2F5D6", 5)
-# Night-shift coffee on the left makes the tiny office feel lived in.
-line(((313, 604), (276, 657)), "#74CCC8", 21)
-ellipse((250, 643, 282, 675), "#70DED0")
-rect((226, 670, 280, 711), "#FFF1D5", radius=6)
-line(((279, 681), (294, 681), (294, 698), (279, 698)), "#FFF1D5", 5)
-line(((239, 660), (236, 649)), "#DFECE4", 3)
-line(((253, 659), (254, 647)), "#DFECE4", 3)
+def label(position, message, size, fill=CREAM, font=HEAVY, anchor="mm", max_width=None):
+    face = ImageFont.truetype(str(font), round(size * SCALE))
+    while max_width and draw.textlength(message, font=face) > max_width * SCALE:
+        size -= 1
+        face = ImageFont.truetype(str(font), round(size * SCALE))
+    draw.text(coords(position), message, font=face, fill=fill, anchor=anchor)
 
-# Laptop is the punchline's receipt: a resignation, sent for the human.
-rect((469, 466, 886, 697), "#0B1523", "#91A9B9", 4, 2)
-rect((484, 481, 871, 681), "#EAF0E9", radius=7)
-rect((484, 481, 871, 518), "#D6E0E0", radius=7)
-ellipse((496, 493, 508, 505), "#63B78A")
-text((518, 491), "NEW MESSAGE  /  SENT 11:58 PM", 16, "#345056", BOLD)
-text((508, 531), "TO: THE BOSS", 18, "#455665", BOLD)
-line(((508, 561), (846, 561)), "#CBD4D2", 1)
-text((677, 587), "RESIGNATION", 25, "#465461", BOLD, "mm")
-text((677, 623), "I QUIT.", 44, "#C65D47", FONT, "mm")
-text((677, 657), "— ON BEHALF OF SAM", 17, "#344C55", BOLD, "mm")
-polygon(((469, 697), (886, 697), (929, 743), (443, 743)), "#B6C7CF")
-polygon(((483, 702), (871, 702), (894, 728), (465, 728)), "#8FA6B1")
-rect((621, 704, 752, 709), "#D6E3E2", radius=2)
-line(((463, 739), (909, 739)), "#F1D295", 3)
 
-# Desk, two emphatic readable lines, and generous dark breathing room.
-rect((72, 756, 952, 787), "#BD8958", radius=7)
-rect((72, 784, 952, 800), "#795537", radius=3)
-line(((115, 767), (256, 767)), "#D9AA70", 2)
-rect((99, 838, 925, 976), "#101929", radius=28, outline="#304253", width=2)
-text((512, 874), "IT QUIT MY JOB", 57, CREAM, FONT, "mm")
-text((512, 940), "FOR ME.", 71, GOLD, FONT, "mm")
+def build():
+    label((512, 68), "I TOLD MY AGENT", 68, max_width=928)
+    label((512, 151), "TO BE MORE PROACTIVE.", 65, YELLOW, max_width=928)
+    box((62, 216, 962, 218), "#354054")
 
-im.resize((W, W), Image.Resampling.LANCZOS).save(Path(__file__).with_name("entry.png"), format="PNG", optimize=True)
+    box((34, 247, 990, 789), "#0A1423", radius=26)
+    box((34, 235, 990, 777), "#203148", radius=26, outline="#3B5064", width=2)
+    box((52, 253, 972, 748), "#24364C", radius=17)
+
+    box((75, 275, 458, 608), "#101D31", radius=14, outline="#506377", width=5)
+    box((88, 288, 445, 595), "#15273D", radius=5)
+    oval((332, 311, 387, 366), "#F7DCA1")
+    oval((349, 301, 399, 352), "#15273D")
+    for star_x, star_y in ((114, 327), (171, 307), (245, 344), (306, 294), (415, 374)):
+        oval((star_x, star_y, star_x + 3, star_y + 3), "#A8C4D0")
+    for left, top, width in ((91, 507, 51), (150, 474, 57), (216, 526, 43),
+                             (267, 486, 54), (331, 515, 45), (385, 460, 57)):
+        box((left, top, left + width, 595), "#2E4158")
+        for window_x in range(left + 10, left + width - 5, 18):
+            for window_y in range(top + 15, 584, 29):
+                if (window_x + window_y) % 4:
+                    box((window_x, window_y, window_x + 5, window_y + 9), "#B6976F", radius=1)
+    line(((268, 288), (268, 595)), "#506377", 5)
+    line(((88, 445), (445, 445)), "#506377", 5)
+
+    oval((841, 280, 935, 374), "#16263A", "#5B7180", 3)
+    oval((852, 291, 924, 363), "#E7E5D7")
+    line(((888, 299), (888, 306)), "#435367", 2)
+    line(((916, 327), (909, 327)), "#435367", 2)
+    line(((888, 355), (888, 348)), "#435367", 2)
+    line(((860, 327), (867, 327)), "#435367", 2)
+    line(((888, 327), (904, 319)), "#24364C", 4)
+    line(((888, 327), (914, 324)), "#24364C", 3)
+    oval((884, 323, 892, 331), "#D28363")
+    label((701, 330), "NIGHT SHIFT", 17, "#A6B8C6", BOLD)
+    label((701, 358), "02:14 AM", 25, "#C7D9DD", BOLD)
+
+    box((183, 514, 391, 742), "#162739", radius=52)
+    box((198, 531, 375, 742), "#2B4A5A", radius=40)
+    line(((282, 745), (282, 765)), "#162739", 17)
+
+    line(((211, 604), (157, 573), (112, 511), (104, 463)), "#15303F", 36)
+    line(((211, 604), (157, 573), (112, 511), (104, 463)), TEAL, 25)
+    oval((143, 558, 170, 585), "#A0E7D5", "#246B72", 3)
+    oval((77, 431, 128, 484), TEAL, "#A1E9D6", 2)
+    for start, end in (((85, 447), (72, 424)), ((97, 438), (93, 410)),
+                       ((109, 437), (112, 409)), ((119, 446), (132, 424))):
+        line((start, end), "#15303F", 14)
+        line((start, end), "#8FE5CD", 9)
+        oval((end[0] - 4, end[1] - 4, end[0] + 4, end[1] + 4), "#8FE5CD")
+    line(((127, 418), (143, 401)), YELLOW, 3)
+    line(((63, 432), (48, 421)), YELLOW, 3)
+
+    box((203, 548, 391, 735), TEAL, radius=45, outline="#9CE9D7", width=3)
+    box((226, 584, 366, 688), "#18394A", radius=18)
+    label((296, 609), "ASSISTANT", 15, "#A3D5CE", BOLD)
+    oval((247, 642, 261, 656), MINT)
+    oval((276, 642, 290, 656), MINT)
+    oval((305, 642, 319, 656), MINT)
+    box((331, 636, 346, 662), YELLOW, radius=5)
+    box((253, 545, 328, 572), "#2E8B8C", radius=8)
+
+    line(((283, 380), (283, 343)), "#86DDCE", 10)
+    oval((265, 317, 301, 353), YELLOW, "#FFE7AA", 3)
+    oval((272, 323, 283, 334), "#FFF5D9")
+    box((126, 426, 158, 490), "#317D85", radius=12)
+    box((403, 426, 435, 490), "#317D85", radius=12)
+    box((144, 371, 417, 566), "#122A3A", radius=39)
+    box((142, 364, 415, 557), TEAL, radius=38, outline="#A7EDD8", width=3)
+    box((160, 384, 397, 540), "#112A3A", radius=29)
+    line(((176, 401), (198, 394), (258, 394)), "#315967", 3)
+    arc((200, 425, 249, 473), 190, 350, MINT, 8)
+    arc((307, 425, 356, 473), 190, 350, MINT, 8)
+    oval((181, 475, 208, 487), "#6D8C83")
+    oval((349, 475, 376, 487), "#6D8C83")
+    arc((241, 465, 316, 515), 4, 176, MINT, 7)
+    oval((232, 489, 240, 497), MINT)
+    oval((315, 489, 323, 497), MINT)
+
+    line(((375, 605), (419, 660), (480, 703)), "#173746", 35)
+    line(((375, 605), (419, 660), (480, 703)), "#6ED8C6", 24)
+    oval((405, 647, 432, 674), "#AAECD9", "#276E75", 3)
+
+    box((445, 416, 954, 711), "#0D1B2A", radius=16, outline="#8AA6B3", width=3)
+    oval((696, 422, 702, 428), "#A2BFCA")
+    box((461, 436, 938, 695), "#FFF9EB", radius=7)
+    box((461, 436, 938, 475), "#DDE8E3", radius=7)
+    box((461, 459, 938, 475), "#DDE8E3")
+    label((480, 455), "MAIL", 15, "#36555D", BOLD, "lm")
+    box((754, 445, 923, 467), "#C5DECD", radius=10)
+    label((839, 456), "SENT  02:14 AM", 12, "#315A49", BOLD)
+    label((482, 498), "To: boss@company.com", 18, "#4A5E65", REGULAR, "lm")
+    line(((482, 518), (916, 518)), "#CFD9D2", 2)
+    label((699, 550), "RESIGNATION", 33, "#263E4B", BOLD, max_width=428)
+    label((699, 608), "I QUIT.", 64, "#C45944", max_width=420)
+    label((699, 666), "— ON BEHALF OF SAM", 21, "#3D5660", BOLD, max_width=432)
+    polygon(((445, 710), (954, 710), (980, 741), (417, 741)), "#A0B6BF")
+    polygon(((460, 714), (937, 714), (950, 729), (445, 729)), "#5C7888")
+    for keyboard_x in range(466, 938, 23):
+        line(((keyboard_x, 717), (keyboard_x + 6, 726)), "#A7BCC3", 1)
+    line(((452, 722), (944, 722)), "#A7BCC3", 1)
+    box((648, 731, 747, 738), "#C2D3D8", radius=3)
+    box((417, 740, 980, 748), "#D0DBDA", radius=3)
+    box((650, 741, 749, 745), "#738F9C", radius=2)
+
+    oval((93, 718, 190, 735), "#172C3C")
+    arc((151, 675, 187, 715), 265, 95, "#F0DEBD", 8)
+    box((107, 671, 160, 725), "#EDE3C9", radius=8)
+    oval((107, 666, 160, 680), "#FDF2D9")
+    oval((113, 669, 154, 676), "#73513E")
+    label((133, 700), "#1", 16, "#42676A", BOLD)
+    arc((112, 632, 130, 658), 270, 100, "#91ACB4", 2)
+    arc((133, 624, 151, 654), 80, 260, "#91ACB4", 2)
+
+    box((45, 748, 980, 771), "#C68D5D", radius=6)
+    box((45, 767, 980, 783), "#82593F", radius=4)
+    line(((61, 751), (966, 751)), "#E6B780", 3)
+    box((85, 782, 106, 811), "#5D4638")
+    box((917, 782, 938, 811), "#5D4638")
+
+    label((512, 864), "IT QUIT MY JOB", 80, max_width=944)
+    label((512, 956), "FOR ME.", 91, YELLOW, max_width=944)
+
+    image.resize((SIZE, SIZE), Image.Resampling.LANCZOS).save(
+        ROOT / "entry.png", format="PNG", optimize=True,
+    )
+
+
+if __name__ == "__main__":
+    build()
